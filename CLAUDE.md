@@ -36,6 +36,7 @@ tools/voicestudio-narration.py  그 목록을 VoiceStudio 한국어 음성으로
 - `tf-idf/` 단어의 무게, 문서의 거리 — 템플릿에서 시작. 계산 `assets/js/corpus.js`, 장면 `assets/js/scenes.js`, 페이지 동작 `assets/js/app.js`
 - `sentiment-analysis/` 글에 담긴 마음 — `tf-idf/`와 같은 구조. 계산 `assets/js/sentiment.js`, 장면 `assets/js/scenes.js`, 페이지 동작 `assets/js/app.js`
 - `word-embedding/` 단어를 지도 위에 — `tf-idf/`와 같은 구조. 계산 `assets/js/embedding.js`(word2vec 스킵그램을 시드 고정으로 직접 학습), 장면 `assets/js/scenes.js`, 페이지 동작 `assets/js/app.js`
+- `spatial-analysis/` 이야기에는 주소가 있다 — `tf-idf/`와 같은 구조. 데이터 `assets/js/data.js`(시도 경계 · 세계 윤곽 · 배경지 — 도구로 만든 것이라 손으로 고치지 않음), 계산 `assets/js/geo.js`(좌표계 · 거리 · 공간 결합 · 밀도 · 무작위 실험 · 모란 지수), 장면 `assets/js/scenes.js`, 페이지 동작 `assets/js/app.js`. 경계 자료의 출처 표시(통계청 SGIS · vuski/admdongkor CC BY 4.0, Natural Earth)를 각주와 README에서 지우지 마세요
 - `_template/` 템플릿 — `catalog.js`에 없으므로 첫 화면·상단 바 메뉴에 나오지 않음. 주소로는 열림(`_template/index.html`)
 
 두 폴더는 원래 `vadoro/network_tutorial`, `vadoro/bertopic_tutorial` 저장소였고 `git subtree`로 커밋 기록과 함께 옮겼습니다.

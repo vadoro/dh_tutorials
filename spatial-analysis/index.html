@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이야기에는 주소가 있다 — 공간 · 지리정보 분석의 기본</title>
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="description" content="위도와 경도, 점 · 선 · 면, 투영과 좌표계, 거리 재기, 공간 결합과 버퍼, 단계구분도와 정규화, 커널 밀도, 무작위와 견주기, 공간 자기상관까지 공간 분석(spatial analysis)의 기본을 한국 소설 서른 편의 배경지로 배우는 인터랙티브 모션그래픽.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/components.css">
+<style>
+/* ---------- 디자인 토큰: 종이 빛 바탕 + 구리빛 강조(배경지의 점), 물빛 보조(선 · 버퍼 · 평균 중심). 영상 무대는 늘 어둡게 ---------- */
+:root{
+  --bg:#F4F2EC; --surface:#FFFFFF; --surface-2:#ECE8DF; --text:#1C222B; --muted:#5A6470; --line:#D8D2C6;
+  --accent:#A84B0A; --accent-soft:#F8E3CF; --on-accent:#FFFFFF; --ok:#2E7D4F; --no:#B8432B;
+  --cool:#0F6E8C; --land:#E3DED2; --sea:#F7F5F0;
+  --stage:#0E141B; --stage-2:#141C25; --stage-line:#25313D; --stage-text:#EEF2F5; --stage-muted:#94A1AE; --stage-accent:#FFB45E;
+  --disp:"Hahmlet","Noto Serif KR","Nanum Myeongjo",serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --mono:"IBM Plex Mono","D2Coding",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+  /* 사이트 공통 부품(퀴즈·용어집)이 쓰는 색과 글꼴 */
+  --dh-text:var(--text); --dh-muted:var(--muted); --dh-surface:var(--surface); --dh-surface-2:var(--surface-2);
+  --dh-line:var(--line); --dh-accent:var(--accent); --dh-ok:var(--ok); --dh-no:var(--no);
+  --dh-display:var(--disp); --dh-mono:var(--mono);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1318; --surface:#161C23; --surface-2:#1D252E; --text:#E9EEF2; --muted:#9AA6B2; --line:#28323D;
+    --accent:#FFB45E; --accent-soft:#3A2A14; --on-accent:#2A1700; --ok:#74D39A; --no:#FF8A70;
+    --cool:#6FD3F2; --land:#232D38; --sea:#141A21;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1318; --surface:#161C23; --surface-2:#1D252E; --text:#E9EEF2; --muted:#9AA6B2; --line:#28323D;
+  --accent:#FFB45E; --accent-soft:#3A2A14; --on-accent:#2A1700; --ok:#74D39A; --no:#FF8A70;
+  --cool:#6FD3F2; --land:#232D38; --sea:#141A21;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--text)}
+body{margin:0;font-family:var(--body);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--accent)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:.9em}
+
+.page{max-width:1120px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:22px}
+.masthead{display:flex;flex-direction:column;gap:8px}
+.eyebrow{margin:0;font-size:12.5px;font-weight:600;letter-spacing:.12em;color:var(--accent)}
+h1{margin:0;font-family:var(--disp);font-weight:800;font-size:clamp(27px,4.2vw,42px);line-height:1.2;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-soft) 62%)}
+.lead{margin:0;max-width:64ch;color:var(--muted);font-size:16px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.jump a{padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;text-decoration:none}
+.jump a:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- 플레이어 ---------- */
+.player{background:var(--stage);color:var(--stage-text);border:1px solid var(--stage-line);border-radius:14px;overflow:hidden;scroll-margin-top:12px}
+.screen{position:relative;width:100%;aspect-ratio:16/9;background:var(--stage)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bigPlay{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:0;border-radius:50%;background:var(--stage-accent);color:#2A1700;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
+#bigPlay svg{width:34px;height:34px;margin-left:4px}
+.cap{min-height:3.6em;margin:0;padding:10px 18px;display:flex;align-items:center;justify-content:center;background:var(--stage-2);font-size:17px;line-height:1.5;text-align:center;text-wrap:balance}
+.cap b{color:var(--stage-accent)}
+.cap.off span{visibility:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--stage-2);border-top:1px solid var(--stage-line)}
+.ib{height:36px;min-width:36px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--stage-line);border-radius:8px;background:transparent;color:var(--stage-text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ib:hover{border-color:var(--stage-muted)}
+.ib svg{width:18px;height:18px;flex:none}
+.ib[aria-pressed="true"]{background:var(--stage-accent);border-color:transparent;color:#2A1700}
+.seek{position:relative;flex:1;min-width:60px;display:flex;align-items:center}
+#seek{width:100%;margin:0;accent-color:var(--stage-accent)}
+#ticks{position:absolute;inset:0;pointer-events:none}
+#ticks i{position:absolute;top:50%;width:2px;height:12px;margin-top:-6px;background:var(--stage-text);opacity:.45;border-radius:1px}
+.time{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--stage-muted);white-space:nowrap}
+#speed{height:36px;padding:0 6px;border:1px solid var(--stage-line);border-radius:8px;background:var(--stage);color:var(--stage-text);font-size:13px}
+.ttsnote{margin:0;padding:6px 14px 8px;background:var(--stage-2);color:var(--stage-muted);font-size:13px}
+.player:fullscreen{display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:#000}
+.player:fullscreen .screen{width:min(100vw,calc((100vh - 130px) * 16 / 9));margin:0 auto}
+
+/* ---------- 장면 목록 + 직접 해 보기 ---------- */
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.chapters{display:flex;flex-direction:column;gap:2px}
+.chapters h2,.lab h2{margin:0 0 6px;font-size:12.5px;font-weight:600;letter-spacing:.12em;color:var(--muted)}
+.chap{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:6px 12px;border:1px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer}
+.chap:hover{border-color:var(--line)}
+.chap[aria-current="true"]{background:var(--surface);border-color:var(--line);box-shadow:inset 3px 0 0 var(--accent)}
+.chap .n{font-family:var(--mono);color:var(--accent);font-size:13px}
+.chap .tt{font-weight:600}
+.chap .tt small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.chap .tm{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;position:sticky;top:12px}
+.lab h3{margin:0 0 6px;font-size:16px}
+.lab p{margin:6px 0 0}
+.note{font-size:13.5px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0}
+.row input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+.chk{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+output{font-family:var(--mono);font-weight:600}
+select.sel,input.inp{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);max-width:100%}
+input.inp{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0 0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-family:var(--mono)}
+
+/* ---------- 놀이터 · 퀴즈 · 용어집 ---------- */
+.block{display:flex;flex-direction:column;gap:14px;padding-top:26px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.bhead{display:flex;flex-direction:column;gap:6px}
+.bhead h2{margin:0;font-family:var(--disp);font-weight:800;font-size:clamp(23px,3vw,30px);line-height:1.25;text-wrap:balance}
+.bhead p{margin:0;max-width:70ch;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15px}
+.card h3 code{font-weight:400;color:var(--muted)}
+.card h4{margin:12px 0 4px;font-size:14px;color:var(--muted)}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.pg .wide{grid-column:1/-1}
+.pg label{font-weight:600}
+textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:14.5px;line-height:1.6;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);min-width:0}
+.box h4{margin:0 0 6px;color:var(--text)}
+.sent{padding:6px 0;border-bottom:1px dashed var(--line)}
+.sent:last-child{border-bottom:0}
+table.tw{width:100%;border-collapse:collapse;font-size:14px}
+table.tw th{font-weight:600;font-size:12.5px;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.tw td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.tw td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+pre{margin:0;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);overflow:auto;font-size:12.5px;line-height:1.55;max-height:440px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+footer p{margin:0 0 4px;max-width:84ch}
+
+@media (max-width:860px){ .pg,.two{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:760px){
+  .below{grid-template-columns:minmax(0,1fr)}
+  .lab{position:static}
+  .chapters{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .chapters h2{width:100%}
+  .chap{width:auto;grid-template-columns:auto auto;padding:6px 10px;border-color:var(--line)}
+  .chap .tt small,.chap .tm{display:none}
+  .ib span{display:none}
+  .bar{gap:5px;padding:6px 8px}
+  .time{font-size:11px}
+  #speed{display:none}
+  .cap{font-size:15px}
+  #bigPlay{width:60px;height:60px;margin:-30px 0 0 -30px}
+  #bigPlay svg{width:26px;height:26px}
+}
+
+/* ---------- 영상 추출(#export): 캔버스만 1920×1080으로 ---------- */
+body.export{background:var(--stage);overflow:hidden}
+body.export > :not(.page),body.export .page > :not(.player),body.export .player > :not(.screen),body.export #bigPlay{display:none!important}
+body.export .page{padding:0;max-width:none}
+body.export .player{border:0;border-radius:0}
+body.export .screen{width:1920px;height:1080px;aspect-ratio:auto}
+/* ---------- 공간 분석: 지도, 표, 막대 ---------- */
+.big{font-family:var(--mono);font-size:22px;font-weight:700}
+.hl{color:var(--accent);font-weight:700}
+.cl{color:var(--cool);font-weight:700}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin-top:8px}
+.set label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:600;color:var(--muted)}
+.set input[type=range]{accent-color:var(--accent)}
+.set output{color:var(--text)}
+input.num{height:36px;width:6.5em;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.tscroll{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tscroll table.tw th{position:sticky;top:0;background:var(--surface)}
+table.tw td.sw{width:18px;padding-right:0}
+table.tw td.sw i{display:block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
+table.tw tr.on td{background:var(--accent-soft)}
+table.tw tbody tr[data-sido]{cursor:pointer}
+.blist{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:14px}
+.blist .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:3px 0;border-bottom:1px dashed var(--line)}
+.blist .r:last-child{border-bottom:0}
+.blist .x{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+svg.map{display:block;width:100%;height:auto;max-height:560px;margin-top:8px;border-radius:10px;background:var(--sea);font-family:var(--body)}
+svg.map .sd{fill:var(--land);stroke:var(--surface);stroke-width:1;stroke-linejoin:round;cursor:pointer}
+svg.map .sd:hover{stroke:var(--text)}
+svg.map .sd.on{stroke:var(--text);stroke-width:2}
+svg.map circle.p{fill:var(--accent);stroke:var(--surface);stroke-width:1.2;cursor:pointer}
+svg.map circle.p.in{stroke:var(--text);stroke-width:2}
+svg.map circle.p.c{fill:var(--cool);stroke:var(--text);stroke-width:2}
+svg.map circle.hit{fill:transparent;stroke:none;cursor:pointer}
+svg.map .buf{fill:color-mix(in srgb,var(--cool) 16%,transparent);stroke:var(--cool);stroke-width:1.5}
+svg.map .mc{stroke:var(--cool);stroke-width:3;stroke-linecap:round}
+svg.map .sdc{fill:none;stroke:var(--cool);stroke-width:1.2;stroke-dasharray:5 4}
+svg.map .seg{stroke:var(--text);stroke-width:2}
+svg.map text{font-size:13px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--sea);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.gridpad{display:grid;grid-template-columns:repeat(6,34px);gap:3px;margin:8px 0}
+.gridpad button{width:34px;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);cursor:pointer;padding:0}
+.gridpad button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.srcnote{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+@media (max-width:560px){ .gridpad{grid-template-columns:repeat(6,30px)} .gridpad button{width:30px;height:30px} }
+</style>
+</head>
+<body>
+<script src="../assets/catalog.js"></script>
+<script src="../assets/site-bar.js" data-slug="spatial-analysis"></script>
+<script src="../assets/stats.js"></script>
+<script src="../assets/to-top.js"></script>
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">인터랙티브 모션그래픽 · 7분 35초</p>
+    <h1>이야기에는 <em>주소</em>가 있다</h1>
+    <p class="lead">공간 분석(spatial analysis)은 ‘어디에서’를 숫자로 적어, 얼마나 가까운지, 어느 지역에 속하는지, 어떻게 모여 있는지를 따지는 방법이에요. 한국 소설 서른 편의 배경지를 지도에 올려, 위도와 경도에서 출발해 좌표계, 거리, 공간 결합, 단계구분도, 밀도, 무작위와 견주기, 공간 자기상관, 조심할 점까지 차례로 따라가요.</p>
+    <nav class="jump" aria-label="페이지 안 이동"><a href="#player">영상</a><a href="#playground">놀이터</a><a href="#quiz">퀴즈</a><a href="#glossary">용어집</a></nav>
+  </header>
+
+  <section class="player" id="player" aria-label="공간 분석 설명 영상">
+    <div class="screen" id="screen">
+      <canvas id="cv" role="img" aria-label="한국 지도 위에 소설의 배경지 서른 곳을 찍고, 거리를 재고, 시도별로 세어 색으로 칠하고, 밀도와 모임을 계산하는 애니메이션"></canvas>
+      <button id="bigPlay" type="button" aria-label="영상 재생"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg></button>
+    </div>
+    <p class="cap" id="cap" aria-live="polite"><span id="capText"></span></p>
+    <div class="bar">
+      <button class="ib" id="playBtn" type="button"></button>
+      <span class="time" id="timeLbl">0:00 / 7:35</span>
+      <div class="seek"><input type="range" id="seek" min="0" max="455" step="0.01" value="0" aria-label="재생 위치"><div id="ticks" aria-hidden="true"></div></div>
+      <select id="speed" aria-label="재생 속도"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+      <button class="ib" id="ccBtn" type="button" aria-pressed="true" title="자막 (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M17 10.2a2.3 2.3 0 1 0 0 3.6"/></svg><span>자막</span></button>
+      <button class="ib" id="ttsBtn" type="button" aria-pressed="false" title="음성 해설: 자막을 소리 내어 읽기 (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>음성 해설</span></button>
+      <button class="ib" id="fsBtn" type="button" aria-label="전체 화면 (F)" title="전체 화면 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <p class="ttsnote" id="ttsNote" hidden></p>
+  </section>
+
+  <section class="below">
+    <nav class="chapters" id="chapters" aria-label="장면"><h2>장면</h2></nav>
+    <div class="lab" id="lab"></div>
+  </section>
+
+  <section class="block" id="playground" aria-labelledby="pgTitle">
+    <div class="bhead">
+      <p class="eyebrow">놀이터</p>
+      <h2 id="pgTitle">내 장소 목록으로 지도 만들기</h2>
+      <p>목록을 고치거나 내 장소를 넣으면, 이 페이지가 바로 다시 계산해요. 어느 시도에 속하는지 세고, 색으로 칠하고, 거리와 버퍼를 재고, 점들이 모여 있는지 무작위와 견줘요. 같은 일을 하는 파이썬 코드도 볼 수 있어요.</p>
+    </div>
+    <div class="pg">
+      <div class="card wide">
+        <h3>장소 목록 <code>한 줄에 한 곳 · 이름, 위도, 경도</code></h3>
+        <textarea id="pgData" rows="8" spellcheck="false" aria-label="장소 목록"></textarea>
+        <div class="row">
+          <button class="btn ghost" type="button" id="pgReset">배경지 서른 곳으로 되돌리기</button>
+          <span class="note" id="pgStat" role="status"></span>
+        </div>
+        <p class="srcnote">위도 · 경도는 지도 앱에서 장소를 길게 누르거나 오른쪽 단추로 눌러 얻을 수 있어요. 쉼표나 탭으로 나눠 적어요. 한국 밖의 좌표는 목록에 남지만 시도별 집계에서는 ‘밖’으로 세요.</p>
+      </div>
+      <div class="card">
+        <h3>지도 <code>점이나 시도를 눌러 보세요</code></h3>
+        <div class="set">
+          <label>칠하기<select class="sel" id="pgFill"><option value="none">칠하지 않음</option><option value="count">개수</option><option value="dens" selected>넓이로 나눈 값</option></select></label>
+          <label>단계 나누기<select class="sel" id="pgMethod"><option value="quantile" selected>분위수</option><option value="equal">등간격</option></select></label>
+          <label>단계 수 <output id="pgKOut">4</output><input type="range" id="pgK" min="2" max="6" value="4"></label>
+        </div>
+        <div class="row"><label class="chk"><input type="checkbox" id="pgCenter" checked> 평균 중심과 표준 거리</label><label class="chk"><input type="checkbox" id="pgBufOn" checked> 버퍼</label></div>
+        <div id="pgMap"></div>
+        <div class="legend" id="pgLegend"></div>
+      </div>
+      <div class="card">
+        <h3>시도별 집계 <code>공간 결합</code></h3>
+        <div class="tscroll"><table class="tw" id="pgJoin"></table></div>
+        <p class="note" id="pgJoinNote"></p>
+      </div>
+      <div class="card">
+        <h3>두 곳의 거리</h3>
+        <div class="row"><select class="sel" id="pgA" aria-label="첫째 곳"></select><select class="sel" id="pgB" aria-label="둘째 곳"></select></div>
+        <div id="pgDist"></div>
+      </div>
+      <div class="card">
+        <h3>반지름 안의 곳 <code>버퍼</code></h3>
+        <div class="row"><select class="sel" id="pgC" aria-label="가운데 곳"></select></div>
+        <div class="row"><label for="pgR">반지름</label><input type="range" id="pgR" min="5" max="200" step="5" value="50"><output id="pgROut">50km</output></div>
+        <div id="pgBuf"></div>
+      </div>
+      <div class="card wide">
+        <h3>점의 모양 <code>중심 · 가까운 이웃 · 무작위와 견주기</code></h3>
+        <div class="two">
+          <div id="pgShape"></div>
+          <div>
+            <div class="row"><label for="pgPairR">가까운 짝의 기준 거리</label><input type="range" id="pgPairR" min="5" max="50" step="5" value="10"><output id="pgPairROut">10km</output></div>
+            <div class="row"><button class="btn" type="button" id="pgSim">무작위 999번과 견주기</button><span class="note">시드 <input class="num" type="number" id="pgSeed" value="2026" min="0" max="99999" aria-label="시드"></span></div>
+            <div id="pgSimOut"><p class="note">같은 수의 점을 한국 땅에 999번 아무렇게나 뿌려, 실제 값이 그 가운데 어디쯤인지 봐요.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="card wide">
+        <h3>지금 설정을 코드로 <code>Python · geopandas</code></h3>
+        <pre><code id="pgCode"></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="quiz" aria-labelledby="quizTitle">
+    <div class="bhead">
+      <p class="eyebrow">퀴즈</p>
+      <h2 id="quizTitle">열 문제로 확인하기</h2>
+      <p>영상 순서대로 나와요. 답을 고르면 바로 해설이 보여요.</p>
+    </div>
+    <ol id="quizList"></ol>
+    <div class="dhq-foot"><p id="quizScore" role="status"></p><button class="btn ghost" type="button" id="quizReset">처음부터 다시 풀기</button></div>
+  </section>
+
+  <section class="block" id="glossary" aria-labelledby="glossTitle">
+    <div class="bhead">
+      <p class="eyebrow">용어집</p>
+      <h2 id="glossTitle">한 줄로 정리한 용어</h2>
+      <p>용어 옆 회색 글씨는 영어 이름이나 파이썬 라이브러리(geopandas 1.x, scikit-learn, esda)의 기본값이에요. 코드에 그대로 쓰는 이름은 <code>고정폭 글꼴</code>로 적었어요.</p>
+    </div>
+    <div class="dh-gloss">
+      <section>
+        <h3>자리를 숫자로</h3>
+        <dl>
+          <dt>공간 분석 <span>spatial analysis</span></dt><dd>‘어디에’ 있는지를 써서 가까움, 포함, 모임 같은 것을 따지는 분석. 지리정보를 다루는 도구를 통틀어 GIS(지리정보시스템)라고 해요.</dd>
+          <dt>위도 · 경도 <span>latitude · longitude</span></dt><dd>지구 위의 자리를 나타내는 두 각도. 위도는 적도에서 남북으로(−90°~90°), 경도는 그리니치를 지나는 선에서 동서로(−180°~180°). 위도 0.01°는 약 1.1km예요.</dd>
+          <dt>지오코딩 <span>geocoding</span></dt><dd>지명이나 주소를 좌표로 바꾸는 일. 같은 이름이 여러 곳에 있을 수 있으니(광주, 고성 …) 결과를 하나씩 확인해요.</dd>
+          <dt>지명 사전 <span>gazetteer</span></dt><dd>지명과 좌표, 다른 이름, 시대를 모아 둔 목록. 옛 지명을 찾을 때 써요.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>지도 데이터</h3>
+        <dl>
+          <dt>벡터 데이터 <span>vector</span></dt><dd>점(point), 선(line), 면(polygon) 세 가지 도형으로 적은 지도 데이터. 이 페이지의 배경지는 점, 시도 경계는 면이에요.</dd>
+          <dt>래스터 데이터 <span>raster</span></dt><dd>위성 사진이나 고도처럼 바둑판 칸마다 값을 적은 지도 데이터. 스캔한 옛 지도도 래스터예요.</dd>
+          <dt>속성 <span>attribute</span></dt><dd>도형마다 붙어 있는 표의 한 줄. 작품 이름, 작가, 연도 같은 것.</dd>
+          <dt>레이어 <span>layer</span></dt><dd>같은 종류의 도형을 모은 한 장. 여러 장을 겹쳐 지도를 만들어요.</dd>
+          <dt>GeoJSON · 셰이프파일</dt><dd>벡터 데이터를 담는 파일 형식. <code>gpd.read_file()</code>이 둘 다 읽어요.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>투영과 좌표계</h3>
+        <dl>
+          <dt>투영 <span>projection</span></dt><dd>둥근 지구를 평면으로 옮기는 방법. 모양, 넓이, 거리를 한꺼번에 지킬 수는 없어요.</dd>
+          <dt>좌표계 <span>CRS · EPSG 번호</span></dt><dd>좌표를 어떤 기준으로 적었는지에 대한 약속. 번호로 불러요. <code>to_crs(5179)</code>로 바꿔요.</dd>
+          <dt>EPSG:4326 <span>WGS 84</span></dt><dd>위도 · 경도 그대로. GPS와 대부분의 공개 데이터가 이 좌표계예요. 단위가 도(°)라서 거리 · 넓이를 바로 재면 안 돼요.</dd>
+          <dt>EPSG:3857 <span>웹 메르카토르</span></dt><dd>웹 지도에서 흔히 쓰는 좌표계. 모양은 지키지만 적도에서 멀수록 크게 그려요. 길이는 <code>1 ÷ cos(위도)</code>배, 넓이는 그 제곱.</dd>
+          <dt>EPSG:5179 <span>Korea 2000 / Unified CS</span></dt><dd>한국 전체를 한 좌표계로 적는 가로 메르카토르(GRS80 타원체, 가운데 경선 127.5°E, 원점 위도 38°N, 축척 계수 0.9996). 단위는 미터.</dd>
+          <dt>대원 거리 <span>great-circle distance</span></dt><dd>공 위의 두 점을 잇는 가장 짧은 길. 하버사인 공식으로 계산해요. 이 페이지의 지구 반지름은 6,371.0088km.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>겹치기와 칠하기</h3>
+        <dl>
+          <dt>공간 결합 <span>sjoin · how='inner' · predicate='intersects'</span></dt><dd>위치 관계로 두 표를 잇는 일. 점이 어느 면 안에 있는지 찾아 그 면의 속성을 붙여요. 경계 밖에 떨어진 점을 버리지 않으려면 <code>how='left'</code>.</dd>
+          <dt>점이 면 안에 있나 <span>point in polygon</span></dt><dd>점에서 한쪽으로 그은 선이 경계와 만나는 횟수가 홀수면 안, 짝수면 밖.</dd>
+          <dt>버퍼 <span>buffer</span></dt><dd>도형에서 일정한 거리 안쪽의 영역. 미터 좌표계에서 <code>buffer(50_000)</code>처럼 써요.</dd>
+          <dt>단계구분도 <span>choropleth</span></dt><dd>지역을 값에 따라 색으로 칠한 지도. <code>plot(column, scheme=…, k=5)</code>.</dd>
+          <dt>정규화 <span>normalization</span></dt><dd>개수를 넓이나 인구로 나눠 지역끼리 견줄 수 있게 하는 일. 나누지 않은 개수는 큰 지역이 유리해요.</dd>
+          <dt>등간격 · 분위수 · 자연 구분 <span>equal interval · quantiles · natural breaks</span></dt><dd>색의 단계를 끊는 방법. 값의 범위를 똑같이 / 지역 수를 똑같이 / 값이 뚝 끊기는 곳에서(Jenks). 방법에 따라 지도의 인상이 달라져요.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>점의 모양</h3>
+        <dl>
+          <dt>평균 중심 · 표준 거리 <span>mean center · standard distance</span></dt><dd>모든 점 좌표의 평균 자리와, 점들이 그 자리에서 떨어진 정도(거리 제곱의 평균에 루트).</dd>
+          <dt>커널 밀도 추정 <span>KDE · kernel='gaussian' · bandwidth=1.0</span></dt><dd>점마다 둥근 언덕을 쌓아 더한 밀도 지도. 언덕의 너비가 대역폭이에요. 이 페이지는 30km가 기본.</dd>
+          <dt>최근린 지수 <span>nearest neighbor index</span></dt><dd>가장 가까운 이웃까지의 평균 거리 ÷ 무작위일 때의 기대 거리 <code>0.5 ÷ √(n ÷ 넓이)</code>. 1보다 작으면 모임, 크면 고르게 퍼짐(Clark &amp; Evans, 1954). 기대 거리는 땅의 가장자리를 고려하지 않아, 이 페이지는 무작위 실험을 함께 써요.</dd>
+          <dt>리플리의 K <span>Ripley's K</span></dt><dd>거리 r 안에 있는 짝을 세어 무작위일 때와 견주는 방법. 거리를 바꿔 가며 어느 규모에서 모여 있는지 봐요. 이 페이지의 ‘10km 안의 짝’이 그 한 토막이에요.</dd>
+          <dt>무작위 실험 <span>Monte Carlo test</span></dt><dd>같은 수의 점을 여러 번(여기서는 999번) 아무렇게나 뿌려 같은 값을 재고, 실제 값이 그 가운데 어디쯤인지 보는 방법.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>이웃과 조심할 점</h3>
+        <dl>
+          <dt>공간 자기상관 <span>spatial autocorrelation</span></dt><dd>가까운 곳끼리 값이 닮는 성질. “가까운 것끼리 더 깊이 관련되어 있다”(Tobler, 1970).</dd>
+          <dt>모란 지수 <span>Moran's I · transformation='r' · permutations=999</span></dt><dd>이웃끼리 값이 닮은 정도. 닮으면 1 쪽, 무관하면 0 근처(정확히는 −1 ÷ (n − 1)), 반대면 −1 쪽. 값을 섞어 가며 우연히 나올 값인지 확인해요.</dd>
+          <dt>이웃 가중치 <span>rook · queen</span></dt><dd>누구를 이웃으로 볼지 정한 표. 변이 닿으면 이웃(rook), 꼭짓점만 닿아도 이웃(queen), 가까운 k곳 등. 이 페이지의 무늬는 rook이에요.</dd>
+          <dt>공간 단위 문제 <span>MAUP</span></dt><dd>지역을 나누는 크기와 경계에 따라 결과가 달라지는 문제(Openshaw, 1984). 행정 구역이 바뀌어도 같은 일이 생겨요.</dd>
+          <dt>선택 편향 <span>selection bias</span></dt><dd>모은 방식이 한쪽으로 치우친 데이터. 지도는 현상뿐 아니라 자료가 모인 방식도 함께 보여 줘요.</dd>
+        </dl>
+      </section>
+    </div>
+  </section>
+
+  <footer>
+    <p>무엇이 진짜 계산인가요? 좌표계 변환(EPSG:5179), 대원 거리와 평면 거리, 점이 어느 시도 안에 있는지 찾기, 시도별 개수와 넓이로 나눈 값, 단계 나누기, 평균 중심, 커널 밀도, 가장 가까운 이웃, 무작위로 999번 뿌리기, 모란 지수, 격자로 세기는 모두 이 페이지 안에서 실제로 계산해요. 같은 계산을 파이썬(pyproj, geopandas, scikit-learn, esda)으로 옮긴 <code>examples/spatial_basics.py</code>가 같은 값을 내요. 다만 배경지 서른 곳은 널리 알려진 작품에서 고른 연습용 목록이고, 작품마다 주 배경으로 알려진 한 곳만 골랐으며, 좌표는 그 마을이나 거리 가운데쯤의 어림값이에요. 그래서 결과를 한국 소설 전체의 사실로 읽으면 안 돼요. 봉평에서 대화로 가는 길은 두 곳을 곧게 이은 선이고, 커널 밀도의 언덕 그림, 고른 작품을 나타낸 칸 그림, 진한 칸 · 옅은 칸 무늬는 설명용이에요.</p>
+    <p>지도 자료: 시도 경계는 통계청 통계지리정보서비스(<a href="https://sgis.kostat.go.kr" target="_blank" rel="noopener">SGIS</a>)가 공공누리 제1유형으로 개방한 행정동 경계를 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>(CC BY 4.0)가 가공한 2026년 10월 1일 판을 시도별로 합치고 단순화한 것이에요(작은 섬은 뺐어요). 세계 지도는 <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>(퍼블릭 도메인)예요.</p>
+    <p>더 알아보기: <a href="https://geopandas.org/" target="_blank" rel="noopener">geopandas</a> · <a href="https://pysal.org/" target="_blank" rel="noopener">PySAL</a> · Tobler (1970), “A Computer Movie Simulating Urban Growth in the Detroit Region” · Clark &amp; Evans (1954), “Distance to Nearest Neighbor as a Measure of Spatial Relationships in Populations” · Moran (1950), “Notes on Continuous Stochastic Phenomena” · Openshaw (1984), <i>The Modifiable Areal Unit Problem</i></p>
+  </footer>
+</div>
+
+<script src="../shared/narration.js"></script>
+<script src="audio/narration/clips.js"></script>   <!-- 미리 만든 음성 해설 파일 목록 (tools/voicestudio-narration.py) -->
+<script src="../shared/quiz.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/geo.js"></script>
+<script src="assets/js/scenes.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -82,5 +82,17 @@ window.DH_CATALOG = {
       thumb: 'word-embedding/docs/poster.jpg',
       added: '2026-10-30',
     },
+    {
+      slug: 'spatial-analysis',
+      title: '이야기에는 주소가 있다',
+      topic: '공간 · 지리정보 분석',
+      summary: '한국 소설 서른 편의 배경지를 지도에 올려, 위도와 경도, 좌표계, 거리 재기, 공간 결합과 버퍼, 단계구분도와 정규화, 커널 밀도, 무작위와 견주기, 공간 자기상관, 조심할 점까지 공간 분석의 기본을 따라갑니다.',
+      length: '7:35',
+      scenes: 12,
+      features: ['음성 해설', '장면별 실습', '놀이터', '퀴즈', '용어집', '파이썬 예제'],
+      tags: ['공간 데이터'],
+      thumb: 'spatial-analysis/docs/poster.jpg',
+      added: '2026-11-16',
+    },
   ],
 };
