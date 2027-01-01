@@ -12,10 +12,11 @@
  *   <폴더>/youtube/thumbnail.jpg         1280×720
  * 손으로 적는 것
  *   <폴더>/youtube/video.json            제목, 설명, 태그, 끝 화면 글 (아래 cfg 참고)
- *   <폴더>/youtube/thumbnail.html        썸네일 그림 (1280×720 페이지)
+ *   <폴더>/youtube/thumbnail.html        썸네일 그림 (1280×720 페이지). {{frame:초}}는 그 시각의 장면 그림 주소로 바뀜
  *
  * 원리: 사이트의 음성 해설처럼 자막 하나에 음성 파일 하나(audio/narration/clips.js)를 읽습니다.
  * 말이 자막보다 길면 그 자막 동안만 장면을 천천히 흘려 말과 그림을 맞춥니다(멈춤 없음).
+ * 거꾸로 말이 끝나고 오래 조용한 자막은 조금 빠르게 흘립니다.
  * 마지막 자막("이제 놀이터에서…")은 끝 화면 위에서 읽습니다.
  *
  * 옵션: --fps 30  --width 2560  --crf 17  --out 경로.mp4  --jobs 3 (장 단위로 나눠 동시에 그릴 개수)
@@ -44,6 +45,7 @@ const SR = 48000;
 const PART = args.includes('--part');            // 나눠 그리기에서 이 도구가 스스로 부를 때: 그림만, 소리 · 글 · 썸네일 없이
 const JOBS = opt('from') || opt('to') ? 1 : Math.max(1, +opt('jobs', Math.min(3, os.cpus().length - 1)));
 const LEAD = 0.15, TAIL = 0.35;                 // 자막이 뜨고 말하기까지, 말이 끝나고 다음 자막까지의 숨 (초)
+const QUIET = 4.5, FAST = 1.5;                   // 말이 끝나고 이보다 오래(초) 조용하면 그 자막의 장면을 최대 FAST배까지 빠르게
 const CARD_FADE = 0.6, CARD_HOLD = cfg.cardHold || 11;   // 끝 화면: 겹쳐 바뀌는 시간, 말이 끝난 뒤 남는 시간
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -52,18 +54,18 @@ const clock = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
 const plain = (s) => String(s).replace(/\*\*/g, '');
 
 /* ---------- 시간표: 원래 영상의 시각 T ↔ 완성본의 시각 ---------- */
-function timeline(caps, duration) {
+function timeline(caps) {
   const last = caps[caps.length - 1], segs = [];      // segs: 원래 [a, b) → 완성본 [A, B), 안에서는 고른 빠르기
   let t = 0, out = 0;
   const push = (b, len) => { if (b > t) { segs.push({ a: t, b, A: out, B: out + len }); out += len; t = b; } };
   caps.forEach((c) => {
     push(c.start, c.start - t);
     c.out = out;
-    if (c !== last) { push(c.end, Math.max(c.end - c.start, LEAD + c.sec + TAIL)); c.outEnd = out; }
+    if (c !== last) { const d = c.end - c.start; push(c.end, Math.max(LEAD + c.sec + TAIL, Math.min(d, Math.max(d / FAST, LEAD + c.sec + QUIET)))); c.outEnd = out; }
   });
   const cardAt = last.out, total = cardAt + CARD_FADE / 2 + last.sec + CARD_HOLD;
   last.outEnd = cardAt + CARD_FADE / 2 + last.sec + TAIL;
-  const toSrc = (o) => { const s = segs.find((x) => o < x.B); return s ? s.a + (o - s.A) * (s.b - s.a) / (s.B - s.A) : Math.min(duration, last.start + (o - cardAt)); };
+  const toSrc = (o) => { const s = segs.find((x) => o < x.B); return s ? s.a + (o - s.A) * (s.b - s.a) / (s.B - s.A) : last.start - 1e-3; };   // 끝 화면으로 바뀌는 동안 장면은 멈춤
   const toOut = (T) => { const s = segs.find((x) => T < x.b); return s ? s.A + (T - s.a) * (s.B - s.A) / (s.b - s.a) : cardAt + (T - last.start); };
   return { cardAt, total, toSrc, toOut };
 }
@@ -168,6 +170,7 @@ ${url}
 
   // 자막과 장 (추출 모드), 자막마다 음성 파일 (보통 모드)
   const base = 'file://' + path.join(ROOT, slug, 'index.html');
+  await ctx.addInitScript((w) => { window.DH_EXPORT_WIDTH = w; }, WIDTH);
   const page = await open(base + '#export');
   await page.waitForFunction(() => window.DH_EXPORT, null, { timeout: 20000 });
   await page.evaluate(() => window.DH_EXPORT.ready());
@@ -179,15 +182,18 @@ ${url}
     return Object.assign({}, c, f ? { file: (DH_CLIPS.base || '') + f[0], sec: f[1] } : {});
   }), info.captions);
   await live.close();
+  if (cfg.end) Object.assign(caps[caps.length - 1], cfg.end);    // 마지막 말이 유튜브에 맞지 않을 때 { text, file, sec }
   const none = caps.filter((c) => !c.file);
   if (none.length) throw new Error('음성 파일이 없는 자막이 있어요:\n  ' + none.map((c) => c.text).join('\n  '));
 
-  const tl = timeline(caps, info.duration);
+  const tl = timeline(caps);
   const marks = PART ? [] : writeTexts(caps, info.chapters, tl);
   if (!PART) {
   const slow = caps.slice(0, -1).map((c) => (c.outEnd - c.out) / (c.end - c.start)).filter((r) => r > 1.001);
   console.log(`길이 ${clock(info.duration)} → ${clock(tl.total)} (음성에 맞춰 늦춘 자막 ${slow.length}개, 가장 많이 늦춘 곳 ${Math.max(1, ...slow).toFixed(2)}배)`);
-  await shot(fs.readFileSync(path.join(DIR, 'thumbnail.html'), 'utf8'), 1280, 720, 1, path.join(DIR, 'thumbnail.jpg'), 'jpeg');
+  let thumb = fs.readFileSync(path.join(DIR, 'thumbnail.html'), 'utf8');      // {{frame:초}} → 그 시각의 실제 장면
+  for (const [k, t] of [...thumb.matchAll(/\{\{frame:([\d.]+)\}\}/g)]) thumb = thumb.replace(k, await page.evaluate((t) => window.DH_EXPORT.frame(t, 30, 0.95), +t));
+  await shot(thumb, 1280, 720, 1, path.join(DIR, 'thumbnail.jpg'), 'jpeg');
   console.log('저장: ' + ['thumbnail.jpg', 'upload.md', 'captions.srt'].map((f) => path.join(slug, 'youtube', f)).join(', '));
   }
   if (args.includes('--no-video')) { await browser.close(); return; }
@@ -220,15 +226,15 @@ ${url}
   }
 
   const card = path.join(tmp, 'card.png');
-  const fill = Object.assign({ channel: CHANNEL, address: SITE, topic: '', try: '', bg: '#0E1D24', accent: '#FFC24B', font: 'Black Han Sans' }, cfg.card);
-  fill.fontUrl = fill.font.replace(/ /g, '+');
+  const fill = Object.assign({ channel: CHANNEL, address: SITE, topic: '', try: '', bg: '#0E1D24', accent: '#FFC24B', font: 'Black Han Sans', weight: 400 }, cfg.card);
+  fill.fontUrl = fill.font.replace(/ /g, '+') + ':wght@' + fill.weight;
   await shot(fs.readFileSync(path.join(__dirname, 'youtube-endcard.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]), 1920, 1080, WIDTH / 1920, card, 'png');
   const wav = PART ? null : makeAudio(caps, tl, tmp);
 
   // 장면 캔버스를 키우고(선명하게), 끝 화면 그림을 얹을 준비
   await page.evaluate(async ([w, h, png]) => {
     const cv = document.querySelector('canvas');
-    cv.width = w; cv.height = h;
+    if (cv.width !== w) { cv.width = w; cv.height = h; }      // 추출 크기를 스스로 정하는 페이지는 DH_EXPORT_WIDTH를 이미 따름
     const img = new Image(); img.src = png; await img.decode();
     const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d');
     window.__yt = (T, fps, a) => {

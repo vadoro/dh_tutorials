@@ -168,11 +168,12 @@ python3 tools/voicestudio-narration.py <slug> --limit 3   # 먼저 몇 개만 �
 node tools/youtube-video.cjs <slug>              # → <slug>/video/<slug>-youtube.mp4 (2560×1440, 음성 포함) + <slug>/youtube/의 글·그림
 node tools/youtube-video.cjs <slug> --no-video   # 글과 썸네일만 다시
 ```
-- 손으로 적는 것은 `<slug>/youtube/video.json`(제목·설명·태그·고정 댓글·끝 화면 글)과 `thumbnail.html`(1280×720)이에요. 본보기는 `network-analysis/youtube/`.
-- 말이 자막보다 길면 그 자막 동안만 장면을 천천히 흘려 맞춥니다. 그래서 장 시각과 자막 시각이 사이트 영상과 달라요. 설명란의 차례와 `captions.srt`는 완성본 시각으로 만들어집니다.
-- 마지막 자막("놀이터에서 해 보세요")은 끝 화면 위에서 읽어요. 끝 화면의 네모와 동그라미는 유튜브 스튜디오 '최종 화면'에서 동영상·구독 요소를 얹을 자리입니다.
+- 손으로 적는 것은 `<slug>/youtube/video.json`(제목·설명·태그·고정 댓글·끝 화면 글)과 `thumbnail.html`(1280×720, `{{frame:초}}`를 쓰면 그 시각의 실제 장면이 들어감)이에요. 본보기는 `network-analysis/youtube/`.
+- 말이 자막보다 길면 그 자막 동안만 장면을 천천히 흘려 맞추고, 말이 끝나고 4.5초 넘게 조용하면 조금 빠르게 흘립니다. 그래서 장 시각과 자막 시각이 사이트 영상과 달라요. 설명란의 차례와 `captions.srt`는 완성본 시각으로 만들어집니다.
+- 마지막 자막("놀이터에서 해 보세요")은 끝 화면 위에서 읽어요. 그 말이 유튜브에 맞지 않으면(예: "아래 패널에서") `video.json`의 `end`에 `{ text, file, sec }`로 다른 음성을 지정합니다(`bertopic/youtube/`는 tf-idf 마지막 음성의 둘째 문장을 씀). 끝 화면의 네모와 동그라미는 유튜브 스튜디오 '최종 화면'에서 동영상·구독 요소를 얹을 자리입니다.
 - 설명란의 사이트 주소는 `https://dhtutorials.vercel.app/<slug>/`. GitHub 저장소 링크는 넣지 않아요.
 - 음성 모델(OmniVoice)의 라이선스가 CC BY-NC(비상업용)라서 설명란에 합성 음성이라고 밝히고, 수익 창출은 켜지 않습니다.
+- 캔버스를 2560px로 키워 그리므로, 배율은 그릴 때마다 `캔버스.width`에서 구해야 합니다. 크기를 한 번만 정하는 페이지는 `window.DH_EXPORT_WIDTH`를 읽어 주세요(`bertopic/`처럼).
 - 유튜브용 MP4도 커밋하지 않아요(`.gitignore`).
 
 ## 확인 (커밋 전에)

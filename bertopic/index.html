@@ -638,7 +638,8 @@ function info(m) {
 }
 
 /* ---------- 밀도 지형 (HDBSCAN의 '섬' 비유) ---------- */
-const GW = 320, GH = 180, CELL = (XMAX - XMIN) / GW, KH = 0.07, KR = Math.ceil(3 * KH / CELL);
+const GS = EXPORT && window.DH_EXPORT_WIDTH > 1920 ? 4 : 1;   // 크게 뽑을 때(유튜브)는 섬 가장자리가 거칠지 않게 지형을 촘촘히
+const GW = 320 * GS, GH = 180 * GS, CELL = (XMAX - XMIN) / GW, KH = 0.07, KR = Math.ceil(3 * KH / CELL);
 const DENS = new Float32Array(GW * GH);
 function kernelEach(d, fn) {
   const cx = (d.x - XMIN) / CELL, cy = (d.y - YMIN) / CELL;
@@ -684,7 +685,7 @@ function paintTerrain(L, colorMix, own, focus, dim) {
     if (colorMix > 0 && own && own[i] > -2) {
       const c = TCOL[own[i]][b]; r = lerp(r, c[0], colorMix); g = lerp(g, c[1], colorMix); bl = lerp(bl, c[2], colorMix);
     }
-    const edge = (gx + 1 < GW && BAND[i + 1] !== b) || (gy + 1 < GH && BAND[i + GW] !== b);
+    const edge = (gx + GS < GW && BAND[i + GS] !== b) || (gy + GS < GH && BAND[i + GS * GW] !== b);
     const k = edge ? 0.78 : 1;
     let a = 238;
     if (dim > 0 && own && own[i] !== focus) a *= 1 - dim * 0.75;
@@ -864,7 +865,7 @@ function buildBg() {
   for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40) bgx.fillRect(x - 1, y - 1, 2, 2);
 }
 function resize() {
-  if (EXPORT) { cv.width = 1920; cv.height = 1080; }
+  if (EXPORT) { cv.width = window.DH_EXPORT_WIDTH || 1920; cv.height = Math.round(cv.width * 9 / 16); }   // 유튜브 도구는 더 크게 뽑음
   else {
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.max(320, Math.round(r.width * dpr)); cv.height = Math.round(cv.width * 9 / 16);
