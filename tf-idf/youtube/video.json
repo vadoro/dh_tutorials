@@ -1,0 +1,29 @@
+{
+  "title": "TF-IDF 쉽게 이해하기: 글마다 독특한 단어를 찾고 닮은 글을 잇는 법 (코사인 유사도)",
+  "hook": [
+    "글마다 독특한 단어를 골라내고, 닮은 글끼리 잇는 과정을 그림으로 설명합니다.",
+    "춘향전과 가장 닮은 고전 소설은 무엇일까요? 소설 여섯 편의 줄거리에서 단어를 세고, 점수를 매기고, 거리를 재어 봅니다."
+  ],
+  "about": [
+    "단어 가방에서 시작해 TF, DF, IDF, TF-IDF, 벡터, 유클리드 거리, 코사인 유사도, L2 정규화까지 차례로 다룹니다. 수학이나 코딩을 몰라도 볼 수 있습니다.",
+    "영상 속 점수와 거리는 모두 실제로 계산한 값입니다. 줄거리는 설명을 위해 짧게 쓴 요약이고, 명사는 손으로 골랐습니다(실제 연구에서는 형태소 분석기를 씁니다)."
+  ],
+  "refs": [
+    "Spärck Jones, K. (1972). A statistical interpretation of term specificity and its application in retrieval. Journal of Documentation, 28(1).",
+    "Manning, Raghavan, Schütze, Introduction to Information Retrieval, 6장: https://nlp.stanford.edu/IR-book/html/htmledition/tf-idf-weighting-1.html",
+    "scikit-learn 문서: https://scikit-learn.org/stable/modules/feature_extraction.html#tfidf-term-weighting"
+  ],
+  "comment": [
+    "내 문서를 한 줄에 하나씩 붙여 넣으면 글마다 독특한 단어와 가장 닮은 짝을 바로 계산해 볼 수 있습니다. IDF 공식 세 가지도 비교할 수 있고, 퀴즈 10문제도 있습니다."
+  ],
+  "tags": ["TF-IDF", "코사인 유사도", "유클리드 거리", "문서 유사도", "특징어", "키워드 추출", "텍스트 마이닝", "텍스트 분석", "단어 가방", "벡터화", "scikit-learn", "자연어 처리", "디지털 인문학", "디지털 리터러시", "인문학 데이터 분석", "cosine similarity", "digital humanities"],
+  "hashtags": ["TFIDF", "텍스트마이닝", "디지털인문학"],
+  "card": {
+    "topic": "TF-IDF · 단어의 무게, 문서의 거리",
+    "try": "내 문서를 붙여 넣으면 독특한 단어와 가장 닮은 짝이 바로 계산돼요.",
+    "bg": "radial-gradient(1400px 900px at 35% 35%, #222a3a, #12161d)",
+    "accent": "#ffcb6b",
+    "font": "Hahmlet",
+    "weight": 800
+  }
+}
