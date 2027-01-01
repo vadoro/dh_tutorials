@@ -1,0 +1,30 @@
+{
+  "title": "감정분석 쉽게 이해하기: 글에 담긴 마음을 숫자로 재는 법 (감성 사전, 나이브 베이즈)",
+  "hook": [
+    "글에 담긴 감정이 긍정인지 부정인지, 얼마나 강한지 숫자로 재는 방법을 그림으로 설명합니다.",
+    "'추천하지 않는다'는 왜 단어만 세면 긍정이 될까요? 서평 몇 편의 점수를 직접 매겨 보고, 흥부전의 감정 곡선도 그려 봅니다."
+  ],
+  "about": [
+    "감성 사전, 부정어와 강조어 규칙, 나이브 베이즈, 정확도, 언어 모델, 감정 곡선까지 차례로 다룹니다. 수학이나 코딩을 몰라도 볼 수 있습니다.",
+    "영상 속 점수와 정확도는 실제로 계산한 값입니다. 서평과 흥부전 문장, 감성 사전은 설명을 위해 만든 작은 예시이므로, 정확도는 이 자료에서만의 값입니다."
+  ],
+  "refs": [
+    "KNU 한국어 감성사전: https://github.com/park1200656/KnuSentiLex",
+    "Hutto, C. J., Gilbert, E. (2014). VADER: A Parsimonious Rule-based Model for Sentiment Analysis of Social Media Text. ICWSM.",
+    "네이버 영화 리뷰 자료 NSMC: https://github.com/e9t/nsmc",
+    "Reagan, A. J. 외 (2016). The emotional arcs of stories are dominated by six basic shapes. EPJ Data Science, 5."
+  ],
+  "comment": [
+    "내 문장을 쓰면 감성 사전과 나이브 베이즈가 각각 매긴 점수와 근거를 볼 수 있습니다. 이야기를 붙여 넣으면 감정 곡선도 그려 줍니다. 퀴즈 10문제도 있습니다."
+  ],
+  "tags": ["감정분석", "감성분석", "감성 사전", "KNU 한국어 감성사전", "나이브 베이즈", "감정 곡선", "텍스트 마이닝", "텍스트 분석", "기계학습", "VADER", "NSMC", "자연어 처리", "디지털 인문학", "디지털 리터러시", "인문학 데이터 분석", "sentiment analysis", "digital humanities"],
+  "hashtags": ["감정분석", "텍스트마이닝", "디지털인문학"],
+  "card": {
+    "topic": "감정분석 · 글에 담긴 마음",
+    "try": "내 문장을 쓰면 점수와 근거가 나오고, 내 글의 감정 곡선도 그려져요.",
+    "bg": "radial-gradient(1400px 900px at 35% 35%, #2a2440, #13131a)",
+    "accent": "#c9a7ff",
+    "font": "Hahmlet",
+    "weight": 800
+  }
+}
