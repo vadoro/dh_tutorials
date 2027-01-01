@@ -19,11 +19,13 @@ shared/quiz.js          공통 부품: 퀴즈 (DH.quiz)
 shared/components.css   공통 부품 모양: 퀴즈(.dhq), 용어집(.dh-gloss)
 _template/index.html    새 튜토리얼의 출발점. 한 파일에 모든 기능이 동작하는 34초짜리 예시(단어 세기)
 tools/render-video.cjs  공통 렌더러: DH_EXPORT 약속을 지킨 튜토리얼을 MP4·SRT·미리보기 그림으로
+tools/youtube-video.cjs 유튜브용 렌더러: 음성이 든 MP4 + 썸네일·설명란·자막 (끝 화면 틀은 youtube-endcard.html, 아래 '유튜브')
 tools/narration-pieces.cjs   음성 해설의 읽을 글 목록 → <slug>/audio/narration/pieces.json (아래 '음성 해설 파일')
 tools/voicestudio-narration.py  그 목록을 VoiceStudio 한국어 음성으로 → <slug>/audio/narration/k…….m4a + clips.js (voicestudio_common.py를 씀)
 <slug>/index.html       튜토리얼 본체. 폴더 안에서 완결됨
 <slug>/docs/poster.jpg  카드 미리보기 그림 1280×720
 <slug>/video/*.srt      자막 원고. MP4는 공개하지 않음 (아래 '영상')
+<slug>/youtube/         유튜브에 올릴 글과 그림: video.json·thumbnail.html(손으로 씀), upload.md·captions.srt·thumbnail.jpg(도구가 만듦)
 <slug>/audio/narration/ 음성 해설 파일(자막 하나 = 파일 하나), clips.js(파일 목록, 페이지가 <script>로 읽음), pieces.json(읽을 글)
 .github/workflows/keep-videos.yml  MP4를 주인만 보는 비공개 릴리스(초안 videos)에 보관하는 워크플로 (선택, Actions에서 손으로 실행)
 <slug>/tools/           그 튜토리얼의 영상 렌더러 등
@@ -158,6 +160,20 @@ python3 tools/voicestudio-narration.py <slug> --limit 3   # 먼저 몇 개만 �
 - 프록시 환경에서 헤드리스 브라우저가 Google Fonts 인증서를 믿지 못하면, 렌더러가 글꼴 요청을 Node `fetch`로 대신 받아 넘깁니다(`NODE_USE_ENV_PROXY=1`과 함께 실행). TLS 검증을 끄지 마세요.
 - **MP4는 공개하지 않습니다.** 방문자가 사이트에서 인터랙티브로 보게 하려는 것입니다. 첫 화면 카드, 튜토리얼 페이지, README 어디에도 MP4 내려받기 링크를 두지 않고, `catalog.js`에 `video` 항목도 없습니다. MP4는 저장소에 커밋하지 않습니다(`.gitignore`에 `*/video/*.mp4`). **Git LFS도 쓰지 마세요.**
 - 렌더링한 MP4는 확인용입니다. 주인이 수업에 쓰려고 보관할 때만 '영상 보관'(`.github/workflows/keep-videos.yml`)으로 비공개 릴리스(초안 `videos`)에 넣습니다: 임시 브랜치(`upload-video`)에 `git add -f`로 커밋해 올리고 → 그 브랜치로 워크플로 실행(GitHub MCP `actions_run_trigger`, `workflow_id: keep-videos.yml`) → 임시 브랜치 삭제. 초안 릴리스는 GitHub에 로그인한 저장소 주인만 봅니다.
+
+## 유튜브
+
+유튜브 채널 「인문학자의 디지털 리터러시」에 튜토리얼 영상을 하나씩 올려요. 올리는 일은 주인이 유튜브 스튜디오에서 직접 합니다.
+```bash
+node tools/youtube-video.cjs <slug>              # → <slug>/video/<slug>-youtube.mp4 (2560×1440, 음성 포함) + <slug>/youtube/의 글·그림
+node tools/youtube-video.cjs <slug> --no-video   # 글과 썸네일만 다시
+```
+- 손으로 적는 것은 `<slug>/youtube/video.json`(제목·설명·태그·고정 댓글·끝 화면 글)과 `thumbnail.html`(1280×720)이에요. 본보기는 `network-analysis/youtube/`.
+- 말이 자막보다 길면 그 자막 동안만 장면을 천천히 흘려 맞춥니다. 그래서 장 시각과 자막 시각이 사이트 영상과 달라요. 설명란의 차례와 `captions.srt`는 완성본 시각으로 만들어집니다.
+- 마지막 자막("놀이터에서 해 보세요")은 끝 화면 위에서 읽어요. 끝 화면의 네모와 동그라미는 유튜브 스튜디오 '최종 화면'에서 동영상·구독 요소를 얹을 자리입니다.
+- 설명란의 사이트 주소는 `https://dhtutorials.vercel.app/<slug>/`. GitHub 저장소 링크는 넣지 않아요.
+- 음성 모델(OmniVoice)의 라이선스가 CC BY-NC(비상업용)라서 설명란에 합성 음성이라고 밝히고, 수익 창출은 켜지 않습니다.
+- 유튜브용 MP4도 커밋하지 않아요(`.gitignore`).
 
 ## 확인 (커밋 전에)
 

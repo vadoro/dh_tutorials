@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 유튜브 영상의 끝 화면 틀 (1920×1080). tools/youtube-video.cjs가 {{…}}를 채워 그림으로 찍습니다.
+     오른쪽 네모와 동그라미는 유튜브 스튜디오 '최종 화면'에서 동영상·구독 요소를 얹을 자리예요. -->
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{fontUrl}}&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:{{bg}};color:#EEF4F6;font-family:"IBM Plex Sans KR",sans-serif;word-break:keep-all}
+.l{position:absolute;left:120px;top:150px;width:840px}
+.s{font-size:32px;font-weight:600;color:{{accent}}}
+h1{margin-top:22px;font-family:"{{font}}";font-weight:400;font-size:112px;line-height:1.14}
+p{margin-top:30px;font-size:38px;line-height:1.5;color:#C3D0D5}
+ul{display:flex;gap:16px;padding:0;margin-top:34px;list-style:none}
+li{padding:12px 28px;border:3px solid {{accent}};border-radius:999px;font-size:34px;font-weight:700}
+.u{margin-top:54px;font-size:46px;font-weight:700;color:{{accent}}}
+.u small{display:block;margin-bottom:6px;font-size:30px;font-weight:500;color:#C3D0D5}
+.v{position:absolute;right:120px;top:216px;width:740px;height:416px;border-radius:16px;background:rgba(255,255,255,.07)}
+.cap{position:absolute;right:120px;top:150px;width:740px;font-size:34px;font-weight:600;color:#C3D0D5}
+.c{position:absolute;right:390px;top:700px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07)}
+.cn{position:absolute;right:120px;top:916px;width:740px;text-align:center;font-size:32px;font-weight:600;color:#C3D0D5}
+</style></head><body>
+<div class="l"><div class="s">{{topic}}</div><h1>이제 직접<br>해 보세요</h1><p>{{try}}</p>
+<ul><li>놀이터</li><li>퀴즈</li><li>용어집</li></ul>
+<div class="u"><small>설명란의 링크 또는</small>{{address}}</div></div>
+<div class="cap">이어서 보기</div><div class="v"></div><div class="c"></div><div class="cn">{{channel}}</div>
+</body></html>
